@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track, filter, search, and share the latest Google Cloud BigQuery release notes and updates.">
+    <title>BigQuery Release Notes Dashboard</title>
+    
+    <!-- Modern Tech Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind or custom style link -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database database-glow"></i>
+                    <i class="fa-solid fa-cloud cloud-overlay"></i>
+                </div>
+                <div class="header-titles">
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Stay updated with the latest BigQuery changes, features, and fixes.</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-indicator" id="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text" id="status-text">Checking for updates...</span>
+                </div>
+                <button class="btn btn-primary btn-refresh" id="refresh-btn" aria-label="Refresh release notes">
+                    <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <main class="app-content">
+            <!-- Left Panel: Search, Filters and Release Feed -->
+            <section class="feed-section" aria-labelledby="feed-heading">
+                <h2 id="feed-heading" class="sr-only">Releases Feed</h2>
+                
+                <!-- Search & Filters Container -->
+                <div class="filter-card">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates by keyword..." aria-label="Search updates">
+                        <button class="clear-search-btn" id="clear-search-btn" style="display: none;" aria-label="Clear search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="filter-options">
+                        <span class="filter-label">Filter by type:</span>
+                        <div class="filter-badges" role="group" aria-label="Filter updates by type">
+                            <button class="filter-badge active" data-type="all">All</button>
+                            <button class="filter-badge badge-feature" data-type="Feature">Features</button>
+                            <button class="filter-badge badge-announcement" data-type="Announcement">Announcements</button>
+                            <button class="filter-badge badge-deprecation" data-type="Deprecation">Deprecations</button>
+                            <button class="filter-badge badge-issue" data-type="Issue">Issues</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Container -->
+                <div class="releases-feed" id="releases-feed">
+                    <!-- Skeleton Loader (shows while fetching) -->
+                    <div class="skeleton-group" id="skeleton-loader">
+                        <div class="skeleton-day">
+                            <div class="skeleton-date"></div>
+                            <div class="skeleton-card"></div>
+                            <div class="skeleton-card"></div>
+                        </div>
+                        <div class="skeleton-day">
+                            <div class="skeleton-date"></div>
+                            <div class="skeleton-card"></div>
+                        </div>
+                    </div>
+                    <!-- Dynamically populated list -->
+                    <div class="feed-content-wrapper" id="feed-content-wrapper" style="display: none;"></div>
+                    <!-- Empty State -->
+                    <div class="empty-state" id="empty-state" style="display: none;">
+                        <i class="fa-solid fa-face-empty"></i>
+                        <h3>No release notes found</h3>
+                        <p>Try adjusting your search query or filters to find what you're looking for.</p>
+                        <button class="btn btn-secondary" id="reset-filters-btn">Clear All Filters</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Sticky Tweet Composer Dashboard -->
+            <aside class="composer-section" aria-labelledby="composer-heading">
+                <div class="composer-sticky-wrapper">
+                    <div class="composer-card" id="composer-card">
+                        <!-- Unselected State -->
+                        <div class="composer-empty-state" id="composer-empty-state">
+                            <div class="composer-illustration">
+                                <i class="fa-brands fa-x-twitter x-logo-glow"></i>
+                                <div class="pulse-ring"></div>
+                            </div>
+                            <h3>Share on Twitter / X</h3>
+                            <p>Select any specific update block from the feed to compose, preview, and post a tweet about it instantly.</p>
+                            <div class="pro-tip">
+                                <i class="fa-solid fa-lightbulb text-accent"></i>
+                                <span>Hover over cards to see quick actions, or click anywhere on them to select.</span>
+                            </div>
+                        </div>
+
+                        <!-- Selected Active State -->
+                        <div class="composer-active-state" id="composer-active-state" style="display: none;">
+                            <div class="composer-header">
+                                <h3><i class="fa-brands fa-x-twitter"></i> Compose Tweet</h3>
+                                <button class="btn-close-composer" id="btn-close-composer" aria-label="Deselect update">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Metadata block -->
+                            <div class="selected-meta">
+                                <span class="meta-date" id="selected-date">June 15, 2026</span>
+                                <span class="meta-badge" id="selected-type-badge">Feature</span>
+                            </div>
+
+                            <!-- Tweet Editor -->
+                            <div class="tweet-editor-container">
+                                <textarea id="tweet-textarea" rows="6" aria-label="Tweet text editor" placeholder="What's happening?"></textarea>
+                                
+                                <div class="editor-footer">
+                                    <span class="char-counter-container">
+                                        <span id="char-counter-current">0</span>/<span class="char-limit">280</span>
+                                        <svg class="progress-ring" width="20" height="20">
+                                            <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2" fill="transparent" r="8" cx="10" cy="10"/>
+                                            <circle class="progress-ring__circle" id="progress-ring-circle" stroke="#6366f1" stroke-width="2" fill="transparent" r="8" cx="10" cy="10"/>
+                                        </svg>
+                                    </span>
+                                    <button class="btn btn-icon" id="btn-reset-tweet" title="Reset to default format" aria-label="Reset tweet text">
+                                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Warning alert if tweet is too long -->
+                            <div class="tweet-warning-alert" id="tweet-warning-alert" style="display: none;">
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                                <span>Tweet exceeds X's 280-character limit. Consider shortening it.</span>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="composer-actions">
+                                <button class="btn btn-secondary" id="btn-copy-tweet">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>Copy Text</span>
+                                </button>
+                                <button class="btn btn-primary btn-tweet" id="btn-publish-tweet">
+                                    <i class="fa-brands fa-x-twitter"></i>
+                                    <span>Post to X</span>
+                                </button>
+                            </div>
+
+                            <!-- Selection Preview (original text) -->
+                            <div class="original-preview">
+                                <h4>Original Text Reference</h4>
+                                <div class="original-text-content" id="original-text-content"></div>
+                                <a href="#" target="_blank" class="source-link" id="selected-source-link">
+                                    <span>View on Google Cloud Documentation</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+        
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Dashboard &bull; Powered by Flask & Vanilla Web Technologies</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <i class="fa-solid fa-circle-check toast-icon" id="toast-icon"></i>
+        <span class="toast-message" id="toast-message">Success message!</span>
+    </div>
+
+    <!-- Vanilla Javascript App -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
